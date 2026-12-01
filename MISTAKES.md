@@ -89,3 +89,11 @@ turns out to have been based on a misunderstanding.
 - **Root cause:** field names were copied from the detection view, which lower-cases and reformats names (`vendor.caller ip address`), instead of from the raw view, which shows the real case (`Ngsiem.alert.id`, `Vendor.caller`).
 - **Fix applied:** corrected query uses `Ngsiem.*`; a free-text step comes first to confirm the events exist before filtering on fields.
 - **Rule going forward:** SIEM queries take field names from the raw event view or a `head(1)` result, never from a reformatted display; a field-filtered query is preceded by a free-text query that proves the events exist.
+
+### 2026-12-01 — chat (field names taken from the detection copy, not the raw repo)
+
+- **Trigger:** wrong assumption, shown by the raw event kaywoz pasted
+- **What happened:** queries against raw Azure Activity events filtered on `resource.id[0]`. That field exists only on the NG-SIEM detection copy in `xdr_indicatorsrepo`; the raw event in `3pi_ms_azure_activity_logs` carries `cloud.target.Resource.id[0]` and `Vendor.properties.entity`. Queries were also not pinned to the raw repo.
+- **Root cause:** treated the detection event's field set as the raw event's field set without seeing a raw event.
+- **Fix applied:** queries rebuilt from the raw event's field list, pinned with `#repo=3pi_ms_azure_activity_logs`; detection and raw event linked by `Ngsiem.event.id` = `@id`.
+- **Rule going forward:** a SIEM query names the repo it targets and uses only fields seen in a raw event from that repo; fields from a derived copy (detection, alert) are not assumed on the source.
