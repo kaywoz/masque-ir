@@ -81,3 +81,11 @@ turns out to have been based on a misunderstanding.
 - **Root cause:** Claude picked a convenient default for where real exports are read from, instead of asking. That's a data-handling decision.
 - **Fix applied:** `masquer --exports DIR` (or `$MASQUER_EXPORTS`) is the only folder the TUI reads. Without it, Import is disabled. Typed paths outside it are refused, `..` and symlinks included.
 - **Rule going forward:** where the tool reads real data from, or writes it to, is kaywoz's decision. Propose it, don't default it.
+
+### 2026-12-01 — chat (SIEM field case taken from a reformatted view)
+
+- **Trigger:** query returned nothing on the host
+- **What happened:** a Falcon NG-SIEM query used `ngsiem.event.type` and `ngsiem.detection.id`. The real fields are `Ngsiem.*` (capital N); CQL field names are case-sensitive, so the filter matched no events.
+- **Root cause:** field names were copied from the detection view, which lower-cases and reformats names (`vendor.caller ip address`), instead of from the raw view, which shows the real case (`Ngsiem.alert.id`, `Vendor.caller`).
+- **Fix applied:** corrected query uses `Ngsiem.*`; a free-text step comes first to confirm the events exist before filtering on fields.
+- **Rule going forward:** SIEM queries take field names from the raw event view or a `head(1)` result, never from a reformatted display; a field-filtered query is preceded by a free-text query that proves the events exist.
