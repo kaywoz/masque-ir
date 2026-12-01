@@ -97,3 +97,11 @@ turns out to have been based on a misunderstanding.
 - **Root cause:** treated the detection event's field set as the raw event's field set without seeing a raw event.
 - **Fix applied:** queries rebuilt from the raw event's field list, pinned with `#repo=3pi_ms_azure_activity_logs`; detection and raw event linked by `Ngsiem.event.id` = `@id`.
 - **Rule going forward:** a SIEM query names the repo it targets and uses only fields seen in a raw event from that repo; fields from a derived copy (detection, alert) are not assumed on the source.
+
+### 2026-12-01 — chat (epoch converted wrong; triage rule too strict for an IaC identity)
+
+- **Trigger:** wrong assumption, shown by the full export kaywoz supplied
+- **What happened:** (1) a token `iat` was reported as 14:32:31 UTC; it is 14:28:05 (event epoch minus 307 s). (2) the "risky operations" query said any `listKeys`, `diagnosticSettings` or `roleAssignments` hit means escalate; a Terraform identity does all three in normal runs (the provider reads keys on refresh, and onboarding creates diagnostic settings).
+- **Root cause:** (1) did the epoch arithmetic in my head without anchoring it to a known event time. (2) wrote the escalation criterion from a generic attacker playbook, not from what the identity's normal runs look like.
+- **Fix applied:** times recomputed against the event's own `@timestamp`; triage now compares each sensitive operation with its run (token, correlation ID, matching PR) and checks what a role assignment grants, instead of flagging the operation type.
+- **Rule going forward:** epoch values are converted relative to an event with a known UTC time, and the method is shown; escalation criteria for an automation identity are based on a baseline of its own runs, not on operation type alone.
