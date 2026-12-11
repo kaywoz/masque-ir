@@ -113,3 +113,11 @@ turns out to have been based on a misunderstanding.
 - **Root cause:** hard-coded `Z` in the format string and trusted the `timezone` argument without checking one output row against a known UTC value (`Vendor.time`).
 - **Fix applied:** timelines show `Vendor.time` (Azure's own UTC timestamp) as the time column; any formatted time is checked against it.
 - **Rule going forward:** never put a literal zone suffix in a time format; every timeline query includes a source-provided UTC field, and the first result row is compared with it before the timeline is interpreted.
+
+### 2026-12-11 — chat (timeline shifted twice; cluster subscription assumed)
+
+- **Trigger:** wrong result, shown by the raw events kaywoz pasted
+- **What happened:** (1) the "corrected" timeline subtracted one hour from events that were already in UTC: a cluster write was given as 15:28:37 and node pool deletes as 15:49:25 / 16:00:45 / 16:02:58; `Vendor.time` shows 16:28:37, 16:49:25, 17:00:45, 17:02:58. (2) the rule review assumed dev and prod clusters sit in different subscriptions; they share one, so a subscription filter cannot separate them.
+- **Root cause:** (1) applied the one-hour fix to every row instead of reading `Vendor.time` per row. (2) scoped the rule from resource-group names without a query showing which clusters live in which subscription.
+- **Fix applied:** timeline rebuilt from `Vendor.time` only; rule scope moved from subscription ID to cluster name.
+- **Rule going forward:** a time correction is never applied in bulk; each timeline row quotes its own source UTC field. Rule scope is set from a query of what is actually in each subscription.
