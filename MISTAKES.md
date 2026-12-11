@@ -121,3 +121,11 @@ turns out to have been based on a misunderstanding.
 - **Root cause:** (1) applied the one-hour fix to every row instead of reading `Vendor.time` per row. (2) scoped the rule from resource-group names without a query showing which clusters live in which subscription.
 - **Fix applied:** timeline rebuilt from `Vendor.time` only; rule scope moved from subscription ID to cluster name.
 - **Rule going forward:** a time correction is never applied in bulk; each timeline row quotes its own source UTC field. Rule scope is set from a query of what is actually in each subscription.
+
+### 2026-12-11 — chat (function call inside a CQL filter expression)
+
+- **Trigger:** query failed on the host: "Function calls are not supported in filter expressions"
+- **What happened:** a `case` branch combined a field filter and `test(...)` in one filter expression (`env="prod" test(blocked_ops >= 3)`). In CQL a branch's leading condition is a filter expression; function calls there are rejected.
+- **Root cause:** treated `test()` as a filter term instead of a pipeline function; the query was not run or checked against the filter syntax page before handing it over.
+- **Fix applied:** the function moved behind a pipe inside the branch: `env="prod" | test(blocked_ops >= 3) | ...`.
+- **Rule going forward:** inside `case`/filter positions use only plain filter terms; any function (`test`, `in`, `regex`) goes in its own pipeline step after `|`.
