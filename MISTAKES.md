@@ -105,3 +105,11 @@ turns out to have been based on a misunderstanding.
 - **Root cause:** (1) did the epoch arithmetic in my head without anchoring it to a known event time. (2) wrote the escalation criterion from a generic attacker playbook, not from what the identity's normal runs look like.
 - **Fix applied:** times recomputed against the event's own `@timestamp`; triage now compares each sensitive operation with its run (token, correlation ID, matching PR) and checks what a role assignment grants, instead of flagging the operation type.
 - **Rule going forward:** epoch values are converted relative to an event with a known UTC time, and the method is shown; escalation criteria for an automation identity are based on a baseline of its own runs, not on operation type alone.
+
+### 2026-12-11 — chat (local time labelled as UTC in CQL output)
+
+- **Trigger:** wrong result on the host; kaywoz: "this does not line up in time"
+- **What happened:** CQL queries formatted `@timestamp` with `formatTime("%Y-%m-%dT%H:%M:%SZ", …, timezone="UTC")`. The output came back in the console's local time (UTC+1) with a literal `Z` appended, so every `time_utc` column was one hour late while claiming to be UTC.
+- **Root cause:** hard-coded `Z` in the format string and trusted the `timezone` argument without checking one output row against a known UTC value (`Vendor.time`).
+- **Fix applied:** timelines show `Vendor.time` (Azure's own UTC timestamp) as the time column; any formatted time is checked against it.
+- **Rule going forward:** never put a literal zone suffix in a time format; every timeline query includes a source-provided UTC field, and the first result row is compared with it before the timeline is interpreted.
