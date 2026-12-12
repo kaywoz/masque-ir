@@ -129,3 +129,11 @@ turns out to have been based on a misunderstanding.
 - **Root cause:** treated `test()` as a filter term instead of a pipeline function; the query was not run or checked against the filter syntax page before handing it over.
 - **Fix applied:** the function moved behind a pipe inside the branch: `env="prod" | test(blocked_ops >= 3) | ...`.
 - **Rule going forward:** inside `case`/filter positions use only plain filter terms; any function (`test`, `in`, `regex`) goes in its own pipeline step after `|`.
+
+### 2026-12-12 — chat (blocked admin-credential calls attributed to a CLI habit)
+
+- **Trigger:** wrong assumption, shown by the next day's rule output
+- **What happened:** blocked `listClusterAdminCredential` calls were explained as a user or tool running `az aks get-credentials --admin`. Every blocked call (dev, prod-we on 2026-12-11; prod-swc on 2026-12-12) carries the Azure Portal app ID; the CLI app ID appears only on the node-pool operations.
+- **Root cause:** explained the action from what the operation usually means, without reading the `appid` claim already present in each event.
+- **Fix applied:** attribution now follows `Vendor.identity.claims.appid`; the client that issued the call is checked before the intent is described.
+- **Rule going forward:** before saying how or why a cloud API call was made, read the client app ID on the event and name the client it belongs to.
